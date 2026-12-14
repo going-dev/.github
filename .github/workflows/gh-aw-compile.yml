@@ -139,13 +139,13 @@ jobs:
           GH_AW_VERSION: ${{ inputs.gh-aw-version }}
         run: |
           git apply --index "$RUNNER_TEMP/generated.patch"
-          allowed='^(\.gitattributes|\.github/(agents|aw|skills)/.+|\.github/workflows/([^/]+\.lock\.yml|[^/]+\.md|copilot-setup-steps\.yml|agentics-maintenance\.yml))$'
+          allowed='^(\.gitattributes|\.github/(agents|aw|skills)/.+|\.github/workflows/([^/]+\.lock\.yml|([^/]+/)*[^/]+\.md|copilot-setup-steps\.yml|agentics-maintenance\.yml))$'
           outside="$(git diff --cached --name-only --no-renames | grep -vE "$allowed" || true)"
-          # gh aw upgrade codemods can rewrite hand-written sources such as imported
-          # shared/*.md files. Those edits need a human to review and commit them, so
-          # the compile itself succeeded and only the push is refused.
+          # Workflow sources at any depth (including imported shared/*.md) are in the
+          # set: gh aw upgrade codemods rewrite them, and the PR review covers the edit.
+          # Anything else is refused, though the compile itself succeeded.
           if [ -n "$outside" ]; then
-            echo "::error::gh aw upgrade changed hand-written files, which this job will not commit. Compile itself succeeded."
+            echo "::error::gh aw upgrade changed files outside the generated set, which this job will not commit. Compile itself succeeded."
             echo "Files outside the generated set:"
             echo "$outside"
             echo "To fix, review and commit the change on this branch yourself, either:"
